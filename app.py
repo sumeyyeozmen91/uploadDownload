@@ -142,7 +142,9 @@ def veri_yukle(kok, imza, okuma_surumu):
                 continue
             df['Uygulama'] = uygulama
             df['Platform'] = platform
-            df['Grup'] = f"BiP {surum}" if uygulama == "BiP" else "WhatsApp"
+            # Sürümsüz Whatsapp_<platform> klasörü = "WhatsApp"; sürümlü klasör = "WhatsApp <sürüm>"
+            df['Grup'] = (f"BiP {surum}" if uygulama == "BiP"
+                          else (f"WhatsApp {surum}" if surum else "WhatsApp"))
             df['Kaynak Dosya'] = os.path.relpath(dosya, kok)
             parcalar.append(df)
 
@@ -152,7 +154,7 @@ def veri_yukle(kok, imza, okuma_surumu):
 
 script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
 imza = tuple(sorted((f, os.path.getmtime(f)) for f in glob.glob(os.path.join(script_dir, "*", "*.xlsx"))))
-OKUMA_SURUMU = 3  # dosya_oku() sütunları değişirse artır
+OKUMA_SURUMU = 4  # dosya_oku() sütunları değişirse artır
 full_df, atlanan_dosyalar = veri_yukle(script_dir, imza, OKUMA_SURUMU)
 
 if full_df.empty:
@@ -164,34 +166,38 @@ if full_df.empty:
 # KARŞILAŞTIRMALAR (DROPDOWN SEÇENEKLERİ)
 # =========================================================================
 def karsilastirmalari_olustur(df):
-    """Briefing'deki 4 karşılaştırma: her platform için eski BiP vs WhatsApp ve eski BiP vs yeni BiP.
-    'test': değerlendirilen grup, 'ref': kıyaslandığı grup, 'sira': grafikteki gösterim sırası."""
-    bip_surumleri = {
-        p: sorted({g.replace("BiP ", "") for g in df[(df['Uygulama'] == 'BiP') & (df['Platform'] == p)]['Grup']},
-                  key=surum_anahtari)
-        for p in PLATFORM_SIRASI
-    }
-    wa_var = {p: ((df['Uygulama'] == 'WhatsApp') & (df['Platform'] == p)).any() for p in PLATFORM_SIRASI}
+    """Briefing'deki karşılaştırmalar. Her biri:
+    'sira': grafikteki gruplar, 'ciftler': fark hesaplanan (test, ref) çiftleri,
+    'medya': None ise tüm ortak medya türleri, liste ise yalnızca onlar karşılaştırılır."""
+    def gruplar(p, uyg):
+        d = df[(df['Uygulama'] == uyg) & (df['Platform'] == p)]['Grup']
+        return sorted(set(d), key=lambda g: surum_anahtari(g.split(" ", 1)[1]) if " " in g else (0,))
+
+    def cift(test, ref):
+        return {'test': test, 'ref': ref, 'test_kisa': test,
+                'ref_ablatif': "WhatsApp'tan" if ref.startswith("WhatsApp") else f"{ref.replace('BiP ', '')} sürümünden"}
 
     liste = []
-    for p in PLATFORM_SIRASI:
-        s = bip_surumleri[p]
-        if s and wa_var[p]:
-            test, ref = f"BiP {s[0]}", "WhatsApp"
-            liste.append({
-                'ad': f"{p}: BiP {s[0]} vs WhatsApp", 'platform': p, 'test': test, 'ref': ref,
-                'sira': [test, ref], 'renk': {test: RENK_BIP, ref: RENK_WA},
-                'test_kisa': test, 'ref_kisa': "WhatsApp", 'ref_ablatif': "WhatsApp'tan",
-            })
-    for p in PLATFORM_SIRASI:
-        s = bip_surumleri[p]
+    for p in PLATFORM_SIRASI:      # 1) Bip (eski) vs WhatsApp
+        s = gruplar(p, "BiP")
+        if s and "WhatsApp" in gruplar(p, "WhatsApp"):
+            test, ref = s[0], "WhatsApp"
+            liste.append({'ad': f"{p}: {test} vs WhatsApp", 'platform': p, 'sira': [test, ref],
+                          'ciftler': [cift(test, ref)], 'renk': {test: RENK_BIP, ref: RENK_WA}, 'medya': None})
+    for p in PLATFORM_SIRASI:      # 2) Bip (eski) vs Bip (yeni)
+        s = gruplar(p, "BiP")
         if len(s) >= 2:
-            ref, test = f"BiP {s[0]}", f"BiP {s[-1]}"
-            liste.append({
-                'ad': f"{p}: BiP {s[0]} vs BiP {s[-1]}", 'platform': p, 'test': test, 'ref': ref,
-                'sira': [ref, test], 'renk': {ref: RENK_BIP_ESKI, test: RENK_BIP},
-                'test_kisa': test, 'ref_kisa': ref, 'ref_ablatif': f"{s[0]} sürümünden",
-            })
+            ref, test = s[0], s[1]
+            liste.append({'ad': f"{p}: {ref} vs {test}", 'platform': p, 'sira': [ref, test],
+                          'ciftler': [cift(test, ref)], 'renk': {ref: RENK_BIP_ESKI, test: RENK_BIP}, 'medya': None})
+    for p in PLATFORM_SIRASI:      # 3) Bip 5.7.x vs Bip 5.8.x vs WhatsApp (güncel sürüm)
+        s = gruplar(p, "BiP")
+        wa = [g for g in gruplar(p, "WhatsApp") if g != "WhatsApp"]
+        if len(s) >= 3 and wa:
+            eski, yeni, w = s[1], s[2], wa[-1]
+            liste.append({'ad': f"{p}: {eski} vs {yeni} vs {w}", 'platform': p, 'sira': [eski, yeni, w],
+                          'ciftler': [cift(yeni, w), cift(yeni, eski)],
+                          'renk': {eski: RENK_BIP_ESKI, yeni: RENK_BIP, w: RENK_WA}, 'medya': None})
     return liste
 
 
@@ -242,7 +248,11 @@ sec1, sec2 = st.columns([2, 1])
 secilen_ad = sec1.selectbox("Karşılaştırma seçin:", [k['ad'] for k in karsilastirmalar])
 k = next(x for x in karsilastirmalar if x['ad'] == secilen_ad)
 kiyas_df = full_df[(full_df['Platform'] == k['platform']) & full_df['Grup'].isin(k['sira'])]
-secilen_tur = sec2.selectbox("Medya türü:", [m for m in MEDYA_SIRASI if m in set(kiyas_df['Medya Türü'])])
+# Yalnızca karşılaştırılan tüm grupların verisi olan medya türleri listelenir
+uygun_medya = [m for m in MEDYA_SIRASI
+               if all(((kiyas_df['Medya Türü'] == m) & (kiyas_df['Grup'] == g)).any() for g in k['sira'])
+               and (k['medya'] is None or m in k['medya'])]
+secilen_tur = sec2.selectbox("Medya türü:", uygun_medya)
 
 if atlanan_dosyalar:
     with st.sidebar.expander(f"⚠️ Atlanan {len(atlanan_dosyalar)} dosya/klasör"):
@@ -265,35 +275,42 @@ st.caption("Süre: saniye (sn) · Her senaryo 10 koşum")
 # =========================================================================
 # ORTALAMA SÜRE (+ VARSA DOSYA BOYUTU) KARTLARI VE GRAFİKLER (ŞEBEKE BAZLI)
 # =========================================================================
-def kpi_kart(baslik, sure, renk):
+def kpi_kart(baslik, deger, renk, alt=""):
+    alt_html = f"<div style='font-size:11px; color:#64748B;'>{alt}</div>" if alt else ""
     return (
         f"<div style='border-left:5px solid {renk}; background:#F9FCFE; border-radius:8px; "
-        f"padding:8px 12px; font-family:Arial,sans-serif;'>"
+        f"padding:8px 12px; margin-bottom:6px; font-family:Arial,sans-serif;'>"
         f"<div style='font-size:12px; color:#64748B;'>{baslik}</div>"
-        f"<div style='font-size:22px; font-weight:700; color:{KOYU}; line-height:1.3;'>{sure}</div></div>"
+        f"<div style='font-size:22px; font-weight:700; color:{KOYU}; line-height:1.3;'>{deger}</div>{alt_html}</div>"
     )
 
 
-def kart_satiri(degerler, sure_etiketi, fark_etiketi):
-    """İki grup kartı + fark kartı. degerler: {grup: süre veya None}."""
-    kolonlar = st.columns([2, 2, 1.2])
-    for kol, grup in zip(kolonlar[:2], k['sira']):
-        d = degerler[grup]
-        kol.markdown(kpi_kart(f"{grup} · {sure_etiketi}", sure_str(d) if d is not None else "-",
-                              k['renk'][grup]), unsafe_allow_html=True)
-    test, ref = degerler[k['test']], degerler[k['ref']]
+def fark_kart(baslik, test, ref):
     if test is not None and ref:
         fark = (test - ref) / ref * 100
         renk = "#6B7280" if abs(fark) < ESIT_ESIGI_YUZDE else ("#1E8E3E" if fark < 0 else "#C0392B")
         metin = f"{fark:+.0f}%"
     else:
         renk, metin = "#6B7280", "-"
-    kolonlar[2].markdown(
+    return (
         f"<div style='background:#F9FCFE; border-radius:8px; padding:8px 10px; margin-bottom:6px; "
         f"text-align:center; font-family:Arial,sans-serif;'>"
-        f"<div style='font-size:12px; color:#64748B;'>{fark_etiketi} ({k['test']})</div>"
-        f"<div style='font-size:22px; font-weight:700; color:{renk}; line-height:1.3;'>{metin}</div></div>",
-        unsafe_allow_html=True)
+        f"<div style='font-size:12px; color:#64748B;'>{baslik}</div>"
+        f"<div style='font-size:22px; font-weight:700; color:{renk}; line-height:1.3;'>{metin}</div></div>"
+    )
+
+
+def kart_satiri(degerler, sure_etiketi, fark_etiketi, altlar):
+    """Grup kartları + her (test, ref) çifti için fark kartı.
+    degerler: {grup: süre veya None}; altlar: {grup: kartın alt satırı (Speed Test / dosya boyutu)}."""
+    kolonlar = st.columns([2] * len(k['sira']) + [1.3] * len(k['ciftler']))
+    for kol, grup in zip(kolonlar, k['sira']):
+        d = degerler[grup]
+        kol.markdown(kpi_kart(f"{grup} · {sure_etiketi}", sure_str(d) if d is not None else "-",
+                              k['renk'][grup], altlar.get(grup, "")), unsafe_allow_html=True)
+    for kol, c in zip(kolonlar[len(k['sira']):], k['ciftler']):
+        kol.markdown(fark_kart(f"{fark_etiketi} ({c['test']} / {c['ref']})", degerler[c['test']], degerler[c['ref']]),
+                     unsafe_allow_html=True)
 
 
 def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
@@ -311,16 +328,18 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
         # --- ORTALAMA SÜRE KARTLARI + NORMALİZE KARTLAR ---
         # Normalize Süre = Ölçülen Süre × (Ölçülen Hız / Referans Hız)
         #   Ölçülen Süre: Ort. Upload/Download · Ölçülen Hız: Speed Test ortalaması · Referans Hız: 50 Mbps
-        ortalamalar, normalize = {}, {}
+        ortalamalar, normalize, alt_ort = {}, {}, {}
         for grup in k['sira']:
             g = sub_df[sub_df['Grup'] == grup]
             ortalamalar[grup] = g['Süre'].mean() if not g.empty else None
             hiz = g['Hız (Mbps)'].mean() if not g.empty else float('nan')
+            boyut = g['Boyut (MB)'].mean() if not g.empty else float('nan')
+            alt_ort[grup] = f"Dosya: {boyut:.1f} MB" if pd.notna(boyut) else ""
             normalize[grup] = (ortalamalar[grup] * hiz / REFERANS_HIZ_MBPS
                                if ortalamalar[grup] is not None and pd.notna(hiz) and hiz > 0 else None)
 
-        kart_satiri(ortalamalar, f"Ort. {islem_adi}", "Fark")
-        kart_satiri(normalize, f"Normalize Ort. {islem_adi}", "Normalize Fark")
+        kart_satiri(ortalamalar, f"Ort. {islem_adi}", "Fark", alt_ort)
+        kart_satiri(normalize, f"Normalize Ort. {islem_adi}", "Normalize Fark", {})
 
         # --- GRAFİK ---
         sub_df = sub_df.sort_values(by=['Koşum Sırası', 'Grup'])
@@ -361,8 +380,9 @@ st.markdown("---")
 st.subheader(f"{k['ad']} · {secilen_tur}")
 tur_df = kiyas_df[kiyas_df['Medya Türü'] == secilen_tur]
 for sebeke in SEBEKE_SIRASI:
-    if tur_df[tur_df['Şebeke'] == sebeke].empty:
-        continue
+    seb_df = tur_df[tur_df['Şebeke'] == sebeke]
+    if not all((seb_df['Grup'] == g).any() for g in k['sira']):
+        continue  # karşılaştırılan tüm grupların bu şebekede verisi yoksa gösterme
     c1, c2 = st.columns(2, gap="large")
     for kol, islem in zip((c1, c2), ISLEM_SIRASI):
         tek_grafik_ciz(kol, tur_df, sebeke, islem, f"chart_{sebeke}_{islem}")
@@ -378,7 +398,7 @@ if not tur_df.empty:
 # =========================================================================
 # YÖNETİCİ ÖZETİ (SAYFANIN ALTINDA — KISA, ÖZ, NET)
 # =========================================================================
-def yonetici_ozeti_ciz(ozet):
+def yonetici_ozeti_ciz(ozet, c):
     if ozet.empty:
         st.info("Yönetici özeti için karşılaştırılabilir senaryo yok.")
         return
@@ -412,18 +432,19 @@ def yonetici_ozeti_ciz(ozet):
         satirlar.append(f"🎯 <b>Odak:</b> {senaryo_adi(r)} — {sure_str(r['test_ort'])} vs "
                         f"{sure_str(r['ref_ort'])} ({fark_str(r['oran'])} yavaş)")
     else:
-        satirlar.append(f"🎯 <b>Odak:</b> {k['test_kisa']} geride kaldığı senaryo yok; mevcut performans korunmalı.")
+        satirlar.append(f"🎯 <b>Odak:</b> {c['test_kisa']} geride kaldığı senaryo yok; mevcut performans korunmalı.")
 
     esit_notu = f" ({esit} senaryoda eşit)" if esit else ""
     maddeler = "".join(f"<li>{s}</li>" for s in satirlar)
     st.markdown(f"""
     <div style="background-color:#F9FCFE; border:1px solid #E2E8F0; border-radius:16px; padding:18px 24px; margin:8px 0 16px 0; font-family:Arial, sans-serif; color:#233545;">
-        <div style="color:#0D65A1; font-size:21px; font-weight:700; margin-bottom:6px;">Yönetici Özeti | {k['ad']} · {secilen_tur}</div>
-        <div style="font-size:17px; margin-bottom:10px;">{k['test_kisa']} <b>{kazanc}/{toplam}</b> senaryoda {k['ref_ablatif']} daha hızlı{esit_notu}.</div>
+        <div style="color:#0D65A1; font-size:21px; font-weight:700; margin-bottom:6px;">Yönetici Özeti | {c['test']} vs {c['ref']} · {secilen_tur}</div>
+        <div style="font-size:17px; margin-bottom:10px;">{c['test_kisa']} <b>{kazanc}/{toplam}</b> senaryoda {c['ref_ablatif']} daha hızlı{esit_notu}.</div>
         <ul style="font-size:14.5px; line-height:1.75; margin:0 0 6px 18px; padding:0;">{maddeler}</ul>
         <div style="font-size:12px; color:#64748B;">Senaryo = şebeke × işlem ({secilen_tur}) · x / %: ortalama süre farkı</div>
     </div>
     """, unsafe_allow_html=True)
 
 
-yonetici_ozeti_ciz(senaryo_tablosu(tur_df, k))
+for c in k['ciftler']:
+    yonetici_ozeti_ciz(senaryo_tablosu(tur_df, c), c)

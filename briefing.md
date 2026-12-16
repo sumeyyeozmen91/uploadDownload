@@ -25,6 +25,14 @@ Bip_iOS_5.6.41 ile Bip_iOS_5.7.36 için dropdown yap seçebileyim. Bu alanda Bip
 
 
 
+Bip_Android_5.7.25, Bip_Android_5.8.17, Whatsapp_Android_2.26.48.78 için dropdown yap seçebileyim. Bu alanda Bip_Android_5.7.25, Bip_Android_5.8.17, Whatsapp_Android_2.26.48.78 karşılaştır. 
+
+
+Bip_iOS_5.7.36, Bip_iOS_5.8.26, Whatsapp_iOS_2.26.48.76 için dropdown yap seçebileyim. Bu alanda Bip_iOS_5.7.36, Bip_iOS_5.8.26, Whatsapp_iOS_2.26.48.76 karşılaştır.
+
+
+
+
 
 Lte ve wifi şebekelerinde dosyalar var dikkat et şebekeye
 Dosya boyutu olanların dosya boyutunu da ekle

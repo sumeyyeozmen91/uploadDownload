@@ -1,0 +1,31 @@
+briefing.md
+  h_64505b34b2ef5d 31,38
+app.py
+  s_909a16f62ea964::t_0cd0fb9309dc5a 156
+  s_909a16f62ea964::t_ac9b8d20b170cd 275
+  s_909a16f62ea964::t_3dff54b40891c8 89
+  s_909a16f62ea964::t_2791f46e0af25d 304
+  s_909a16f62ea964::t_fd358ebaa647da 330
+  s_909a16f62ea964::t_4ccfe4c98578f2 338
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0c7d9607fbd2693f5211023aa02ee800237bf336",
+  "prompts": {},
+  "humans": {
+    "h_64505b34b2ef5d": {
+      "author": "EXT02D057428 <burak.ozden@consultant.turkcell.com.tr>"
+    }
+  },
+  "sessions": {
+    "s_909a16f62ea964": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fbd52d49-db5d-4662-932e-cd890db58b1b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "EXT02D057428 <burak.ozden@consultant.turkcell.com.tr>"
+    }
+  }
+}

@@ -1,0 +1,19 @@
+.gitignore
+  s_909a16f62ea964::t_211971a49357e6 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "dbc3f9d5f95a32f516388a05bf951e799992fdc7",
+  "prompts": {},
+  "sessions": {
+    "s_909a16f62ea964": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fbd52d49-db5d-4662-932e-cd890db58b1b",
+        "model": "unknown"
+      },
+      "human_author": "EXT02D057428 <burak.ozden@consultant.turkcell.com.tr>"
+    }
+  }
+}

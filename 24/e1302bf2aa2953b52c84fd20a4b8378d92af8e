@@ -1,0 +1,26 @@
+app.py
+  s_909a16f62ea964::t_355f8de351737a 337
+briefing.md
+  h_64505b34b2ef5d 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24e1302bf2aa2953b52c84fd20a4b8378d92af8e",
+  "prompts": {},
+  "humans": {
+    "h_64505b34b2ef5d": {
+      "author": "EXT02D057428 <burak.ozden@consultant.turkcell.com.tr>"
+    }
+  },
+  "sessions": {
+    "s_909a16f62ea964": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fbd52d49-db5d-4662-932e-cd890db58b1b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "EXT02D057428 <burak.ozden@consultant.turkcell.com.tr>"
+    }
+  }
+}

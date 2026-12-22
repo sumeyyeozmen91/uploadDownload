@@ -35,7 +35,7 @@ Bip_iOS_5.7.36, Bip_iOS_5.8.26, Whatsapp_iOS_2.26.49.75 için dropdown yap seçe
 
 
 Lte ve wifi şebekelerinde dosyalar var dikkat et şebekeye
-Dosya boyutunu EKLEME YAPMA
+Dosya boyutu olanların dosya boyutunu da ekle Compress Boyut(MB)= şeklinde yaz
 Ayrıca Speed Test bilgilerini de streamlit'te yukarıda ortalama sürelerin oldugu yere EKLEME YAPMA
 buna göre streamlit'i olustur
 

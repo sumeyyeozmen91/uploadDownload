@@ -334,7 +334,7 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
             ortalamalar[grup] = g['Süre'].mean() if not g.empty else None
             hiz = g['Hız (Mbps)'].mean() if not g.empty else float('nan')
             boyut = g['Boyut (MB)'].mean() if not g.empty else float('nan')
-            alt_ort[grup] = f"Compress Dosya Boyutu: {round(boyut, 2):g} MB" if pd.notna(boyut) else ""
+            alt_ort[grup] = f"Compress Boyut(MB)= {round(boyut, 2):g}" if pd.notna(boyut) else ""
             normalize[grup] = (ortalamalar[grup] * hiz / REFERANS_HIZ_MBPS
                                if ortalamalar[grup] is not None and pd.notna(hiz) and hiz > 0 else None)
 

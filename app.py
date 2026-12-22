@@ -334,7 +334,7 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
             ortalamalar[grup] = g['Süre'].mean() if not g.empty else None
             hiz = g['Hız (Mbps)'].mean() if not g.empty else float('nan')
             boyut = g['Boyut (MB)'].mean() if not g.empty else float('nan')
-            alt_ort[grup] = f"Compress Boyut(MB)= {round(boyut, 2):g}" if pd.notna(boyut) else ""
+            alt_ort[grup] = f"Compress Boyut (MB)= {round(boyut, 2):g}" if pd.notna(boyut) else ""
             normalize[grup] = (ortalamalar[grup] * hiz / REFERANS_HIZ_MBPS
                                if ortalamalar[grup] is not None and pd.notna(hiz) and hiz > 0 else None)
 
@@ -351,7 +351,7 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
             hover_data=['Boyut (MB)'] if sub_df['Boyut (MB)'].notna().any() else None,
             category_orders={"Grup": k['sira'], 'Grafik Etiketi': kategori_sralama},
             color_discrete_map=k['renk'],
-            labels={'Süre': 'Süre (sn)', 'Grup': 'Uygulama / Sürüm', 'Grafik Etiketi': 'Koşum Sırası'}
+            labels={'Süre': 'Süre (sn)', 'Boyut (MB)': 'Compress Boyut (MB)','Grup': 'Uygulama / Sürüm', 'Grafik Etiketi': 'Koşum Sırası'}
         )
         fig.update_traces(
             texttemplate='%{y:.1f}', textposition='outside', cliponaxis=False,

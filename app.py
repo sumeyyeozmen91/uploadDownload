@@ -86,7 +86,7 @@ def dosya_oku(dosya_yolu):
         return None, "dosya boş veya sütun eksik"
     ham.columns = [str(c).strip() for c in ham.columns]
 
-    # 1. sütun: test adı, 2. sütun: süre (sn). "Dosya Boyutu" sütunu bilerek okunmaz/gösterilmez.
+    # 1. sütun: test adı, 2. sütun: süre (sn). "Dosya Boyutu" sütunu (MB) yalnızca video dosyalarında var.
     boyut_col = next((c for c in ham.columns if "boyut" in c.lower() or "size" in c.lower()), None)
     # Speed Test sütunu: normalizasyonda "Ölçülen Hız" olarak kullanılır (panelde ayrıca gösterilmez).
     # Dosyada tek bir Speed Test değeri var; dosyanın tüm koşumlarına aynı değer yazılır.
@@ -95,6 +95,7 @@ def dosya_oku(dosya_yolu):
     df = pd.DataFrame({
         'Test Adı': ham.iloc[:, 0],
         'Süre': _sayiya_cevir(ham.iloc[:, 1]).round(2),
+        'Boyut (MB)': _sayiya_cevir(ham[boyut_col]) if boyut_col else float('nan'),
         'Hız (Mbps)': float(hiz.iloc[0]) if not hiz.empty else float('nan'),
     }).dropna(subset=['Test Adı', 'Süre'])
     if df.empty:
@@ -153,7 +154,7 @@ def veri_yukle(kok, imza, okuma_surumu):
 
 script_dir = os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd()
 imza = tuple(sorted((f, os.path.getmtime(f)) for f in glob.glob(os.path.join(script_dir, "*", "*.xlsx"))))
-OKUMA_SURUMU = 5 # dosya_oku() sütunları değişirse artır
+OKUMA_SURUMU = 6# dosya_oku() sütunları değişirse artır
 full_df, atlanan_dosyalar = veri_yukle(script_dir, imza, OKUMA_SURUMU)
 
 if full_df.empty:
@@ -327,15 +328,17 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
         # --- ORTALAMA SÜRE KARTLARI + NORMALİZE KARTLAR ---
         # Normalize Süre = Ölçülen Süre × (Ölçülen Hız / Referans Hız)
         #   Ölçülen Süre: Ort. Upload/Download · Ölçülen Hız: Speed Test ortalaması · Referans Hız: 50 Mbps
-        ortalamalar, normalize = {}, {}
+        ortalamalar, normalize, alt_ort = {}, {}, {}
         for grup in k['sira']:
             g = sub_df[sub_df['Grup'] == grup]
             ortalamalar[grup] = g['Süre'].mean() if not g.empty else None
             hiz = g['Hız (Mbps)'].mean() if not g.empty else float('nan')
+            boyut = g['Boyut (MB)'].mean() if not g.empty else float('nan')
+            alt_ort[grup] = f"Compress Dosya Boyutu: {round(boyut, 2):g} MB" if pd.notna(boyut) else ""
             normalize[grup] = (ortalamalar[grup] * hiz / REFERANS_HIZ_MBPS
                                if ortalamalar[grup] is not None and pd.notna(hiz) and hiz > 0 else None)
 
-        kart_satiri(ortalamalar, f"Ort. {islem_adi}", "Fark", {})
+        kart_satiri(ortalamalar, f"Ort. {islem_adi}", "Fark", alt_ort)
         kart_satiri(normalize, f"Normalize Ort. {islem_adi}", "Normalize Fark", {})
 
         # --- GRAFİK ---
@@ -345,6 +348,7 @@ def tek_grafik_ciz(container, df, sebeke_adi, islem_adi, grafik_key):
 
         fig = px.bar(
             sub_df, x='Grafik Etiketi', y='Süre', color='Grup', barmode='group', text='Süre',
+            hover_data=['Boyut (MB)'] if sub_df['Boyut (MB)'].notna().any() else None,
             category_orders={"Grup": k['sira'], 'Grafik Etiketi': kategori_sralama},
             color_discrete_map=k['renk'],
             labels={'Süre': 'Süre (sn)', 'Grup': 'Uygulama / Sürüm', 'Grafik Etiketi': 'Koşum Sırası'}
